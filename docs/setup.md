@@ -80,6 +80,41 @@ npm run prisma:studio
 
 Generating and validating the client do not create tables. Do not run migrations or `prisma db push` until a schema has been designed and reviewed.
 
+## Database migrations
+
+The initial `init_finora` migration has been reviewed and applied to the dedicated development database. Migration files under `backend/prisma/migrations` belong in Git so every environment can reproduce the same schema.
+
+Before creating a future migration:
+
+1. Confirm that `DIRECT_URL` points to the intended development branch.
+2. Review the Prisma schema changes.
+3. Create the SQL without applying it:
+
+```powershell
+npx prisma migrate dev --name descriptive_name --create-only
+```
+
+4. Read the generated `migration.sql` and check for destructive statements.
+5. Apply the reviewed migration to development:
+
+```powershell
+npx prisma migrate dev
+npx prisma generate
+npx prisma migrate status
+```
+
+Never accept an unexpected reset prompt. Never use the production database as a shadow database, and do not use `prisma db push` as a replacement for reviewed migrations.
+
+## Database integrity tests
+
+The integration script uses temporary rows inside a transaction and rolls them all back. Run it only after confirming the local environment targets the dedicated development database:
+
+```powershell
+npm run test:db-integrity -- --confirm-development-database
+```
+
+The confirmation flag is intentionally required. The script verifies uniqueness, foreign keys, account isolation, category-type matching, positive amounts, exact decimal arithmetic, deletion protection, and cleanup.
+
 ## Run both development servers
 
 Open two terminals at the repository root.
