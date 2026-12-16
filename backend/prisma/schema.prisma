@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,138 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum AccountType {
+  PERSONAL
+  BUSINESS
+  FAMILY
+}
+
+enum MemberRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum WalletType {
+  CASH
+  BANK
+  MOBILE
+  OTHER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String          @unique
+  passwordHash  String
+  isActive      Boolean         @default(true)
+  emailVerified Boolean         @default(false)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+  profile       Profile?
+  memberships   AccountMember[]
+  transactions  Transaction[]
+}
+
+model Profile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  fullName  String
+  avatarUrl String?
+  phone     String?
+  timezone  String   @default("Asia/Dhaka")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+}
+
+model Account {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  type         AccountType
+  currency     String          @default("BDT") @db.Char(3)
+  isArchived   Boolean         @default(false)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+  members      AccountMember[]
+  wallets      Wallet[]
+  categories   Category[]
+  transactions Transaction[]
+}
+
+model AccountMember {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String     @db.Uuid
+  accountId String     @db.Uuid
+  role      MemberRole
+  joinedAt  DateTime   @default(now()) @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([userId, accountId])
+  @@index([accountId])
+}
+
+model Wallet {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId      String        @db.Uuid
+  name           String
+  type           WalletType
+  openingBalance Decimal       @default(0) @db.Decimal(18, 2)
+  color          String?
+  icon           String?
+  isArchived     Boolean       @default(false)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  account        Account       @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  transactions   Transaction[]
+
+  @@unique([accountId, name])
+  @@unique([id, accountId])
+}
+
+model Category {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId    String          @db.Uuid
+  name         String
+  type         TransactionType
+  icon         String?
+  color        String?
+  isArchived   Boolean         @default(false)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+  account      Account         @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  transactions Transaction[]
+
+  @@unique([accountId, type, name])
+  @@unique([id, accountId, type])
+}
+
+model Transaction {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId       String          @db.Uuid
+  walletId        String          @db.Uuid
+  categoryId      String          @db.Uuid
+  createdById     String          @db.Uuid
+  type            TransactionType
+  amount          Decimal         @db.Decimal(18, 2)
+  note            String?
+  transactionDate DateTime        @default(now()) @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  account         Account         @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  wallet          Wallet          @relation(fields: [walletId, accountId], references: [id, accountId], onDelete: Restrict, onUpdate: Cascade)
+  category        Category        @relation(fields: [categoryId, accountId, type], references: [id, accountId, type], onDelete: Restrict, onUpdate: Cascade)
+  createdBy       User            @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([accountId, transactionDate(sort: Desc)])
+  @@index([walletId, transactionDate(sort: Desc)])
+  @@index([categoryId, transactionDate(sort: Desc)])
+  @@index([createdById])
 }
