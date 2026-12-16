@@ -1,0 +1,5 @@
+import { Laptop, Moon, Sun } from 'lucide-react'
+import { useTheme, type ThemePreference } from '../../hooks/useTheme'
+import { cn } from '../../utils/cn'
+const choices: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [{ value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }, { value: 'system', label: 'System', icon: Laptop }]
+export function ThemeToggle() { const { theme, setTheme } = useTheme(); return <div className="inline-flex rounded-xl border border-border bg-surface p-1" aria-label="Color theme">{choices.map(({ value, label, icon: Icon }) => <button key={value} type="button" onClick={() => setTheme(value)} aria-pressed={theme === value} className={cn('flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted transition hover:text-foreground', theme === value && 'bg-surface-elevated text-foreground shadow-sm')}><Icon className="size-3.5"/><span className="hidden sm:inline">{label}</span></button>)}</div> }

@@ -1,0 +1,4 @@
+import type { HTMLAttributes } from 'react'
+import { cn } from '../../utils/cn'
+export function PageContainer({ className, ...props }: HTMLAttributes<HTMLDivElement>) { return <div className={cn('mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8', className)} {...props}/> }
+export function SectionHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: React.ReactNode }) { return <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div>{eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[.14em] text-primary">{eyebrow}</p>}<h2 className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h2>{description && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{description}</p>}</div>{action}</div> }
