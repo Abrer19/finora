@@ -39,7 +39,13 @@ This document describes Finora's first relational database design. The schema su
 | `createdAt` | `DateTime` | `timestamptz(3)`, current time | Creation audit time. |
 | `updatedAt` | `DateTime` | `timestamptz(3)`, Prisma-managed update time | Last update audit time. |
 
-Relationships: optional `Profile`, many `AccountMember` rows, and many created `Transaction` rows.
+Relationships: optional `Profile`, many `AccountMember` rows, many created `Transaction` rows, and many authentication `Session` rows.
+
+### Session and RefreshToken
+
+`Session` represents one independent device login. It stores the owning user, a bounded optional user agent, creation/activity timestamps, an absolute seven-day expiry, and optional revocation time. `RefreshToken` stores one rotation step: its unique SHA-256 hash, session foreign key, expiry, consumption time, and revocation time. All timestamps use `timestamptz(3)`.
+
+One user has many sessions and one session has many refresh-token rows. Both foreign keys use cascade deletion because these are authentication records rather than financial history. Indexes support user-session lookup, expiry cleanup, session token lookup, and unique token-hash lookup.
 
 ### Profile
 
@@ -158,6 +164,8 @@ erDiagram
     Wallet ||--o{ Transaction : receives
     Category ||--o{ Transaction : classifies
     User ||--o{ Transaction : creates
+    User ||--o{ Session : authenticates
+    Session ||--o{ RefreshToken : rotates
 
     User {
         uuid id PK
@@ -214,6 +222,21 @@ erDiagram
         TransactionType type
         decimal amount
         timestamptz transactionDate
+    }
+    Session {
+        uuid id PK
+        uuid userId FK
+        string userAgent
+        timestamptz expiresAt
+        timestamptz revokedAt
+    }
+    RefreshToken {
+        uuid id PK
+        uuid sessionId FK
+        char tokenHash UK
+        timestamptz expiresAt
+        timestamptz usedAt
+        timestamptz revokedAt
     }
 ```
 

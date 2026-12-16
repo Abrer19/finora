@@ -1,7 +1,10 @@
 import type { z } from 'zod'
-import type { registerSchema } from './auth.validation.js'
+import type { loginSchema, registerSchema } from './auth.validation.js'
 
 export type RegisterInput = z.infer<typeof registerSchema>
+export type LoginInput = z.infer<typeof loginSchema>
+
+export interface SafeUser { id: string; fullName: string; email: string; emailVerified: boolean }
 
 export interface RegistrationResult {
   user: { id: string; fullName: string; email: string; emailVerified: boolean }

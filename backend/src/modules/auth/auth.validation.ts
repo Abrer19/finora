@@ -12,3 +12,8 @@ export const registerSchema = z
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   })
+
+export const loginSchema = z.object({
+  email: z.string({ error: 'Email is required' }).trim().max(254).email('Email must be a valid email address').transform((email) => email.toLowerCase()),
+  password: z.string({ error: 'Password is required' }).min(1).max(128),
+}).strict()

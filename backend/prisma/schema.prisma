@@ -42,6 +42,7 @@ model User {
   profile       Profile?
   memberships   AccountMember[]
   transactions  Transaction[]
+  sessions      Session[]
 }
 
 model Profile {
@@ -139,4 +140,33 @@ model Transaction {
   @@index([walletId, transactionDate(sort: Desc)])
   @@index([categoryId, transactionDate(sort: Desc)])
   @@index([createdById])
+}
+
+model Session {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String         @db.Uuid
+  userAgent     String?        @db.VarChar(512)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  lastUsedAt    DateTime       @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime       @db.Timestamptz(3)
+  revokedAt     DateTime?      @db.Timestamptz(3)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([sessionId])
+  @@index([expiresAt])
 }
